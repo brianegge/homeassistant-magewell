@@ -9,6 +9,7 @@ from custom_components.magewell.api import (
     MagewellApiError,
     MagewellAuthError,
     MagewellClient,
+    MagewellUnsupportedMethodError,
 )
 
 
@@ -151,7 +152,11 @@ async def test_get_ndi_sources(client: MagewellClient) -> None:
 
 
 async def test_set_channel(client: MagewellClient) -> None:
-    """Test set_channel sends the correct ndi-name parameter."""
+    """Test set_channel sends the exact query the device accepts.
+
+    The source goes in ``name`` with ``ndi-name=true`` (the shape get-channel
+    returns). Sending the source as ``ndi-name`` is rejected with status 7.
+    """
     mock_session = MagicMock()
     mock_session.closed = False
     mock_session.get = MagicMock(return_value=_mock_response({"status": 0}))
@@ -161,7 +166,63 @@ async def test_set_channel(client: MagewellClient) -> None:
     await client.set_channel("Camera 2")
 
     call_kwargs = mock_session.get.call_args
-    assert call_kwargs[1]["params"]["ndi-name"] == "Camera 2"
+    assert call_kwargs[1]["params"] == {
+        "method": "set-channel",
+        "name": "Camera 2",
+        "ndi-name": "true",
+    }
+
+
+def _mock_html_response(body: str):
+    """Create a mock response whose body is not JSON (HTML error page)."""
+    response = AsyncMock()
+    response.json = AsyncMock(side_effect=ValueError("not json"))
+    response.text = AsyncMock(return_value=body)
+    cm = AsyncMock()
+    cm.__aenter__ = AsyncMock(return_value=response)
+    cm.__aexit__ = AsyncMock(return_value=None)
+    return cm
+
+
+async def test_call_unknown_method_html(client: MagewellClient) -> None:
+    """Test an HTML 'Unknown method' body raises MagewellUnsupportedMethodError.
+
+    Firmware 1.2.x answers unimplemented methods with an HTML body
+    (e.g. "<h1>Unauthorized</h1>Unknown method") instead of JSON.
+    """
+    mock_session = MagicMock()
+    mock_session.closed = False
+    mock_session.get = MagicMock(return_value=_mock_html_response("<h1>Unauthorized</h1>Unknown method"))
+    client._session = mock_session
+    client._logged_in = True
+
+    with pytest.raises(MagewellUnsupportedMethodError, match="not supported"):
+        await client._call("set-name", name="foo")
+
+
+async def test_call_other_non_json_response(client: MagewellClient) -> None:
+    """Test a non-JSON body without 'Unknown method' raises MagewellApiError."""
+    mock_session = MagicMock()
+    mock_session.closed = False
+    mock_session.get = MagicMock(return_value=_mock_html_response("<html>502 Bad Gateway</html>"))
+    client._session = mock_session
+    client._logged_in = True
+
+    with pytest.raises(MagewellApiError, match="Non-JSON response"):
+        await client.get_summary_info()
+
+
+async def test_login_non_json_response(client: MagewellClient) -> None:
+    """Test login with a non-JSON body raises MagewellApiError, not a decode error."""
+    mock_session = MagicMock()
+    mock_session.closed = False
+    mock_session.get = MagicMock(return_value=_mock_html_response("<html>oops</html>"))
+    client._session = mock_session
+    client._logged_in = False
+
+    with pytest.raises(MagewellApiError, match="Non-JSON response"):
+        await client.login()
+    assert client._logged_in is False
 
 
 async def test_list_channels(client: MagewellClient) -> None:

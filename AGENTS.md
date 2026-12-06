@@ -43,15 +43,18 @@ The device exposes an HTTP API at `http://<host>/mwapi` using GET requests with 
 | `get-summary-info` | Device status, NDI state, CPU, temperature |
 | `get-channel` | Current active NDI source |
 | `get-ndi-sources` | All discovered NDI sources on the network |
-| `set-channel` | Switch NDI input (param: `ndi-name`) |
+| `set-channel` | Switch NDI input (params: `name=<source>`, `ndi-name=true` — the source goes in `name`, not `ndi-name`) |
 | `list-channels` | Saved preset channels |
 
 Authentication uses cookie-based sessions. The client automatically re-logs in when a request returns a non-zero status.
+
+Different firmware generations implement different method sets (e.g. firmware 1.2.x has no `set-name` or network-config methods but adds `get-caps`, `get-hdmi-output`, `export-channels`/`import-channels`). A method the firmware does not implement is answered with an HTML body (e.g. `<h1>Unauthorized</h1>Unknown method`) instead of JSON; `MagewellClient` maps that to `MagewellUnsupportedMethodError` (a `MagewellApiError` subclass), so never assume a method exists — catch that error when calling anything optional.
 
 ### Error handling
 
 - `MagewellApiError` -- base exception for connection/API errors
 - `MagewellAuthError` -- authentication failures (subclass of above)
+- `MagewellUnsupportedMethodError` -- method not implemented by this firmware (subclass of above)
 - The coordinator wraps API errors in `UpdateFailed` for HA's retry logic
 
 ## Conventions
@@ -86,7 +89,7 @@ Authentication uses cookie-based sessions. The client automatically re-logs in w
 
 ## Testing
 
-There are currently no automated tests. To test manually:
+Automated tests live in `tests/` (pytest with `pytest-homeassistant-custom-component`; see `requirements.test.txt`). Run them with `pytest`. To test manually:
 
 1. Copy `custom_components/magewell/` into a Home Assistant dev environment
 2. Add the integration via the UI with a real Magewell device on the network
