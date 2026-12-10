@@ -17,6 +17,10 @@ class MagewellAuthError(MagewellApiError):
     """Authentication failed."""
 
 
+class MagewellUnsupportedMethodError(MagewellApiError):
+    """The device firmware does not implement the requested API method."""
+
+
 class MagewellClient:
     """Async client for Magewell Pro Convert HTTP API."""
 
@@ -42,6 +46,24 @@ class MagewellClient:
             self._logged_in = False
         return self._session
 
+    @staticmethod
+    async def _parse_json(resp: aiohttp.ClientResponse, method: str) -> dict:
+        """Parse a JSON API response.
+
+        Some firmware generations answer an unimplemented method with an HTML
+        body (e.g. "<h1>Unauthorized</h1>Unknown method") instead of JSON, so a
+        parse failure is mapped to a typed error rather than a decode crash.
+        """
+        try:
+            return await resp.json(content_type=None)
+        except ValueError:
+            body = (await resp.text())[:200]
+            if "unknown method" in body.lower():
+                raise MagewellUnsupportedMethodError(
+                    f"Method {method} is not supported by this device firmware"
+                ) from None
+            raise MagewellApiError(f"Non-JSON response to {method}: {body!r}") from None
+
     async def login(self) -> None:
         """Authenticate with the device."""
         session = self._ensure_session()
@@ -55,7 +77,7 @@ class MagewellClient:
                 },
                 timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:
-                data = await resp.json(content_type=None)
+                data = await self._parse_json(resp, "login")
         except (aiohttp.ClientError, TimeoutError) as err:
             self._logged_in = False
             raise MagewellApiError(f"Cannot connect to {self._host}: {err}") from err
@@ -81,7 +103,7 @@ class MagewellClient:
                 params=query,
                 timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:
-                data = await resp.json(content_type=None)
+                data = await self._parse_json(resp, method)
         except (aiohttp.ClientError, TimeoutError) as err:
             raise MagewellApiError(f"API call {method} failed: {err}") from err
 
@@ -97,7 +119,7 @@ class MagewellClient:
                     params=query,
                     timeout=aiohttp.ClientTimeout(total=10),
                 ) as resp:
-                    data = await resp.json(content_type=None)
+                    data = await self._parse_json(resp, method)
             except (aiohttp.ClientError, TimeoutError) as err:
                 raise MagewellApiError(f"API call {method} failed after re-login: {err}") from err
 
@@ -121,8 +143,13 @@ class MagewellClient:
         return await self._call("get-channel")
 
     async def set_channel(self, ndi_name: str) -> dict:
-        """Switch the decoder to a different NDI source."""
-        return await self._call("set-channel", **{"ndi-name": ndi_name})
+        """Switch the decoder to a different NDI source.
+
+        The device expects the source in ``name`` with ``ndi-name=true``
+        (mirroring the shape ``get-channel`` returns); sending the source as
+        ``ndi-name`` is rejected with status 7.
+        """
+        return await self._call("set-channel", **{"name": ndi_name, "ndi-name": "true"})
 
     async def list_channels(self) -> list[dict]:
         """List saved preset channels."""
