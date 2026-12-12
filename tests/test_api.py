@@ -10,6 +10,7 @@ from custom_components.magewell.api import (
     MagewellAuthError,
     MagewellClient,
     MagewellUnsupportedMethodError,
+    summary_mac,
 )
 
 
@@ -368,3 +369,19 @@ async def test_call_auto_login_when_not_logged_in(client: MagewellClient) -> Non
     result = await client.get_channel()
     assert result == {"status": 0, "result": "data"}
     assert call_count == 2  # login + get-channel
+
+
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        ({"ethernet": {"mac-addr": "D0:C8:57:80:4B:50"}}, "d0:c8:57:80:4b:50"),
+        ({"ethernet": {"mac-addr": "d0-c8-57-82-fc-ed"}}, "d0:c8:57:82:fc:ed"),
+        ({"ethernet": {"mac-addr": "D0:C8:57"}}, None),
+        ({"ethernet": {}}, None),
+        ({"ethernet": None}, None),
+        ({}, None),
+    ],
+)
+def test_summary_mac(summary: dict, expected: str | None) -> None:
+    """Test MAC extraction and normalization from get-summary-info."""
+    assert summary_mac(summary) == expected

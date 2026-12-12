@@ -30,6 +30,14 @@ Copy `custom_components/magewell/` into your Home Assistant `config/custom_compo
 
 ## Configuration
 
+Magewell devices on the network are discovered automatically by their MAC
+address (Magewell's `D0:C8:57` prefix) when they request a DHCP lease or
+appear in Home Assistant's network scan. A discovered device shows up under
+**Settings > Devices & Services**; select **Add** and enter its username and
+password. Devices that are already configured are not offered again.
+
+To add a device by hand:
+
 1. Go to **Settings > Devices & Services > Add Integration**
 2. Search for **Magewell Pro Convert**
 3. Enter the following:
@@ -67,7 +75,7 @@ The integration polls the Magewell device over its local HTTP API (`http://<host
 
 ## Known limitations
 
-- **No auto-discovery**: Magewell devices do not advertise via SSDP, Zeroconf, or DHCP, so the device IP must be entered manually.
+- **Discovery is DHCP-only**: the devices do not advertise an mDNS/Zeroconf or SSDP service, so discovery relies on Home Assistant seeing their DHCP traffic or MAC address. Any device with Magewell's MAC prefix is offered, including Magewell products this integration does not support; ignore those.
 - **HTTP only**: The device API does not support HTTPS. Credentials are sent as MD5 hashes, not plaintext, but traffic is unencrypted.
 - **Single session**: The device supports a limited number of concurrent HTTP sessions. If you have the web UI open, polling may occasionally fail.
 - **NDI source list latency**: Discovered NDI sources are refreshed each polling cycle. New sources may take up to one scan interval to appear.
