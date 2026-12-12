@@ -12,16 +12,74 @@
       },
       "core_temperature": {
         "default": "mdi:thermometer"
+      },
+      "display_name": {
+        "default": "mdi:monitor"
       }
     },
     "binary_sensor": {
       "ndi_connected": {
         "default": "mdi:video-input-hdmi"
+      },
+      "display_connected": {
+        "default": "mdi:monitor-off",
+        "state": {
+          "on": "mdi:monitor"
+        }
       }
     },
     "select": {
       "ndi_source_select": {
         "default": "mdi:video-switch"
+      },
+      "output_resolution": {
+        "default": "mdi:monitor-screenshot"
+      },
+      "color_format": {
+        "default": "mdi:palette"
+      },
+      "quant_range": {
+        "default": "mdi:contrast-box"
+      },
+      "signal_loss_display": {
+        "default": "mdi:video-off"
+      },
+      "aspect_ratio_conversion": {
+        "default": "mdi:aspect-ratio"
+      },
+      "safe_area": {
+        "default": "mdi:border-inside"
+      },
+      "deinterlace_mode": {
+        "default": "mdi:reorder-horizontal"
+      }
+    },
+    "switch": {
+      "hdmi_output": {
+        "default": "mdi:video-input-hdmi"
+      },
+      "source_name_overlay": {
+        "default": "mdi:subtitles"
+      },
+      "tally_indicators": {
+        "default": "mdi:record-circle"
+      },
+      "center_cross": {
+        "default": "mdi:crosshairs"
+      },
+      "follow_input_resolution": {
+        "default": "mdi:arrow-expand-all"
+      },
+      "horizontal_flip": {
+        "default": "mdi:flip-horizontal"
+      },
+      "vertical_flip": {
+        "default": "mdi:flip-vertical"
+      }
+    },
+    "button": {
+      "reset_video_settings": {
+        "default": "mdi:restore"
       }
     }
   }
