@@ -1,5 +1,6 @@
 {
   "config": {
+    "flow_title": "{name} ({model})",
     "step": {
       "user": {
         "title": "Magewell Pro Convert",
@@ -14,6 +15,18 @@
           "username": "Device username (default: Admin)",
           "password": "Device password",
           "scan_interval": "Polling interval in seconds (10-300)"
+        }
+      },
+      "discovery_confirm": {
+        "title": "Set up discovered Magewell device",
+        "description": "Found Magewell {model} {name} at {host}. Enter its login to add it.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "Device username (default: Admin)",
+          "password": "Device password"
         }
       },
       "reauth_confirm": {

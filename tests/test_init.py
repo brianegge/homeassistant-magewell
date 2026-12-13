@@ -4,16 +4,17 @@ import inspect
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.magewell import coordinator as coordinator_module
 from custom_components.magewell.api import MagewellApiError, MagewellAuthError
 from custom_components.magewell.const import DOMAIN
 from custom_components.magewell.coordinator import CONSECUTIVE_FAILURE_THRESHOLD
 
-from .conftest import MOCK_SUMMARY_INFO, setup_integration
+from .conftest import MOCK_HOST, MOCK_MAC, MOCK_SUMMARY_INFO, MOCK_USER_INPUT, setup_integration
 
 
 async def test_setup_entry(
@@ -159,3 +160,54 @@ def test_issue_config_entry_support_detection() -> None:
     """Test the feature flag matches the installed HA's async_create_issue."""
     params = inspect.signature(ir.async_create_issue).parameters
     assert coordinator_module.ISSUE_SUPPORTS_CONFIG_ENTRY is ("config_entry_id" in params)
+
+
+async def test_setup_migrates_host_unique_id_to_mac(
+    hass: HomeAssistant,
+    mock_config_entry,
+    mock_magewell_client_init: AsyncMock,
+) -> None:
+    """Test a host-keyed entry is re-keyed by the device MAC on setup."""
+    assert mock_config_entry.unique_id == MOCK_HOST
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert mock_config_entry.unique_id == MOCK_MAC
+
+
+async def test_setup_keeps_unique_id_without_mac(
+    hass: HomeAssistant,
+    mock_config_entry,
+    mock_magewell_client_init: AsyncMock,
+) -> None:
+    """Test the unique ID is left alone when the device reports no MAC."""
+    summary = {key: value for key, value in MOCK_SUMMARY_INFO.items() if key != "ethernet"}
+    mock_magewell_client_init.get_summary_info.return_value = summary
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert mock_config_entry.unique_id == MOCK_HOST
+
+
+async def test_setup_migration_skips_mac_in_use(
+    hass: HomeAssistant,
+    mock_config_entry,
+    mock_magewell_client_init: AsyncMock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test re-keying is skipped when another entry already owns the MAC."""
+    MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=MOCK_MAC,
+        data={**MOCK_USER_INPUT, "host": "other.jesselee"},
+        title="Other",
+        disabled_by=ConfigEntryDisabler.USER,
+    ).add_to_hass(hass)
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert mock_config_entry.unique_id == MOCK_HOST
+    assert "already uses it" in caplog.text

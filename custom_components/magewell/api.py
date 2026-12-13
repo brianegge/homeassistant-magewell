@@ -21,6 +21,23 @@ class MagewellUnsupportedMethodError(MagewellApiError):
     """The device firmware does not implement the requested API method."""
 
 
+def summary_mac(summary: dict) -> str | None:
+    """Return the device's Ethernet MAC from get-summary-info, or None.
+
+    The device reports it as ``ethernet.mac-addr`` ("D0:C8:57:80:4B:50"). It
+    is normalized to lowercase colon-separated form, matching Home
+    Assistant's ``format_mac`` and DHCP discovery, so it can serve as the
+    config entry unique ID.
+    """
+    raw = (summary.get("ethernet") or {}).get("mac-addr")
+    if not isinstance(raw, str):
+        return None
+    hex_digits = "".join(c for c in raw.lower() if c in "0123456789abcdef")
+    if len(hex_digits) != 12:
+        return None
+    return ":".join(hex_digits[i : i + 2] for i in range(0, 12, 2))
+
+
 class MagewellClient:
     """Async client for Magewell Pro Convert HTTP API."""
 

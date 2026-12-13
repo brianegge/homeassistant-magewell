@@ -18,6 +18,7 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 
 
 MOCK_HOST = "192.168.1.100"
+MOCK_MAC = "d0:c8:57:80:4b:50"
 MOCK_USER_INPUT = {
     CONF_HOST: MOCK_HOST,
     CONF_USERNAME: "Admin",
@@ -35,6 +36,11 @@ MOCK_SUMMARY_INFO = {
         "cpu-usage": 25.0,
         "core-temp": 45.0,
         "up-time": 86400,
+    },
+    "ethernet": {
+        "state": "1000m",
+        "mac-addr": "D0:C8:57:80:4B:50",
+        "ip-addr": MOCK_HOST,
     },
     "ndi": {
         "name": "MAGEWELL (Test)",

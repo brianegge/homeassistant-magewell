@@ -8,7 +8,7 @@ This is a Home Assistant custom integration for Magewell Pro Convert NDI decoder
 custom_components/magewell/
 ├── __init__.py        # Entry setup/teardown, creates client + coordinator
 ├── api.py             # MagewellClient -- async HTTP client for the device API
-├── config_flow.py     # UI-based configuration flow (single step)
+├── config_flow.py     # UI config flow: user, DHCP discovery, reauth, reconfigure
 ├── coordinator.py     # DataUpdateCoordinator -- polls device on interval
 ├── const.py           # Constants (domain, defaults, platform list)
 ├── sensor.py          # 4 sensors + MagewellEntity base class
@@ -64,7 +64,7 @@ Different firmware generations implement different method sets (e.g. firmware 1.
 - Diagnostic entities (CPU, temperature) use `EntityCategory.DIAGNOSTIC`
 - Unique IDs follow the pattern `{entry_id}_{entity_key}`
 - No external Python dependencies beyond what HA provides (`aiohttp`)
-- Config flow uses the device host IP as the unique ID for duplicate prevention
+- Config entries are keyed by the device's Ethernet MAC (`ethernet.mac-addr` in `get-summary-info`, normalized by `api.summary_mac`). Entries created before DHCP discovery were keyed by their host string; `async_setup_entry` re-keys them to the MAC on the first successful refresh, and the DHCP step also matches them by resolving their host. The user step falls back to the host if the device reports no MAC
 
 ## Common tasks
 
