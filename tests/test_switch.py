@@ -87,7 +87,7 @@ async def test_hdmi_output_optimistic(
 
 
 @pytest.mark.parametrize(
-    ("entity_id", "api_key"),
+    ("entity_id", "config_field"),
     [
         ("switch.magewelltest_source_name_overlay", "show-title"),
         ("switch.magewelltest_tally_indicators", "show-tally"),
@@ -100,18 +100,18 @@ async def test_video_config_switch_on_off(
     mock_config_entry,
     mock_magewell_client_init: AsyncMock,
     entity_id: str,
-    api_key: str,
+    config_field: str,
 ) -> None:
     """Each video-config switch writes its own key."""
     await setup_integration(hass, mock_config_entry)
     mock_config_entry.runtime_data.coordinator.async_request_refresh = AsyncMock()
 
     await hass.services.async_call("switch", "turn_on", {"entity_id": entity_id}, blocking=True)
-    mock_magewell_client_init.set_video_config.assert_awaited_with(api_key, True)
+    mock_magewell_client_init.set_video_config.assert_awaited_with(config_field, True)
     assert hass.states.get(entity_id).state == "on"
 
     await hass.services.async_call("switch", "turn_off", {"entity_id": entity_id}, blocking=True)
-    mock_magewell_client_init.set_video_config.assert_awaited_with(api_key, False)
+    mock_magewell_client_init.set_video_config.assert_awaited_with(config_field, False)
     assert hass.states.get(entity_id).state == "off"
 
 

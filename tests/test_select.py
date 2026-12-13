@@ -316,7 +316,7 @@ async def test_video_format_api_error(
 
 
 @pytest.mark.parametrize(
-    ("entity_id", "state", "option", "api_key", "api_value"),
+    ("entity_id", "state", "option", "config_field", "api_value"),
     [
         ("select.magewelltest_display_after_source_lost", "keep_last", "blank", "switch-mode", "blank"),
         ("select.magewelltest_aspect_ratio_conversion", "windowbox", "zoom", "ar-convert-mode", "zoom"),
@@ -332,7 +332,7 @@ async def test_video_config_selects(
     entity_id: str,
     state: str,
     option: str,
-    api_key: str,
+    config_field: str,
     api_value: str,
 ) -> None:
     """Video-config selects map HA option keys to the device's values."""
@@ -347,7 +347,7 @@ async def test_video_config_selects(
 
     await _select(hass, entity_id, option)
 
-    mock_magewell_client_init.set_video_config.assert_awaited_once_with(api_key, api_value)
+    mock_magewell_client_init.set_video_config.assert_awaited_once_with(config_field, api_value)
     assert hass.states.get(entity_id).state == option
 
 

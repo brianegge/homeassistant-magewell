@@ -18,40 +18,40 @@ PARALLEL_UPDATES = 1
 class MagewellVideoConfigSwitchDescription(SwitchEntityDescription):
     """A boolean get-video-config setting."""
 
-    api_key: str
+    config_field: str
 
 
 VIDEO_CONFIG_SWITCHES: tuple[MagewellVideoConfigSwitchDescription, ...] = (
     MagewellVideoConfigSwitchDescription(
         key="source_name_overlay",
         translation_key="source_name_overlay",
-        api_key="show-title",
+        config_field="show-title",
     ),
     MagewellVideoConfigSwitchDescription(
         key="tally_indicators",
         translation_key="tally_indicators",
-        api_key="show-tally",
+        config_field="show-tally",
     ),
     MagewellVideoConfigSwitchDescription(
         key="center_cross",
         translation_key="center_cross",
-        api_key="show-center-cross",
+        config_field="show-center-cross",
     ),
     MagewellVideoConfigSwitchDescription(
         key="follow_input_resolution",
         translation_key="follow_input_resolution",
-        api_key="follow-input-mode",
+        config_field="follow-input-mode",
     ),
     MagewellVideoConfigSwitchDescription(
         key="horizontal_flip",
         translation_key="horizontal_flip",
-        api_key="h-flip",
+        config_field="h-flip",
         entity_registry_enabled_default=False,
     ),
     MagewellVideoConfigSwitchDescription(
         key="vertical_flip",
         translation_key="vertical_flip",
-        api_key="v-flip",
+        config_field="v-flip",
         entity_registry_enabled_default=False,
     ),
 )
@@ -73,7 +73,7 @@ async def async_setup_entry(
     entities.extend(
         MagewellVideoConfigSwitch(coordinator, entry, client, description)
         for description in VIDEO_CONFIG_SWITCHES
-        if description.api_key in video_config
+        if description.config_field in video_config
     )
     async_add_entities(entities)
 
@@ -138,17 +138,17 @@ class MagewellVideoConfigSwitch(MagewellEntity, SwitchEntity):
         """Return the setting's state."""
         if self.coordinator.data is None:
             return None
-        value = (self.coordinator.data.get("video_config") or {}).get(self.entity_description.api_key)
+        value = (self.coordinator.data.get("video_config") or {}).get(self.entity_description.config_field)
         return value if isinstance(value, bool) else None
 
     async def _async_set(self, value: bool) -> None:
         """Write the setting."""
-        api_key = self.entity_description.api_key
+        config_field = self.entity_description.config_field
 
         def _update(data: dict) -> None:
-            data.setdefault("video_config", {})[api_key] = value
+            data.setdefault("video_config", {})[config_field] = value
 
-        await self._async_device_call(self._client.set_video_config(api_key, value), _update)
+        await self._async_device_call(self._client.set_video_config(config_field, value), _update)
 
     async def async_turn_on(self, **kwargs) -> None:
         """Turn the setting on."""

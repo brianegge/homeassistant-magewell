@@ -37,7 +37,7 @@ async def async_setup_entry(
     entities.extend(
         MagewellVideoConfigSelect(coordinator, entry, client, description)
         for description in VIDEO_CONFIG_SELECTS
-        if description.api_key in video_config
+        if description.config_field in video_config
     )
     async_add_entities(entities)
 
@@ -260,7 +260,7 @@ class MagewellQuantRangeSelect(MagewellOutputSelect):
 class MagewellVideoConfigSelectDescription(SelectEntityDescription):
     """A get-video-config enum setting, with HA option keys mapped to API values."""
 
-    api_key: str
+    config_field: str
     api_values: dict[str, str]
 
 
@@ -268,26 +268,26 @@ VIDEO_CONFIG_SELECTS: tuple[MagewellVideoConfigSelectDescription, ...] = (
     MagewellVideoConfigSelectDescription(
         key="signal_loss_display",
         translation_key="signal_loss_display",
-        api_key="switch-mode",
+        config_field="switch-mode",
         api_values={"blank": "blank", "keep_last": "keep-last"},
     ),
     MagewellVideoConfigSelectDescription(
         key="aspect_ratio_conversion",
         translation_key="aspect_ratio_conversion",
-        api_key="ar-convert-mode",
+        config_field="ar-convert-mode",
         api_values={"windowbox": "windowbox", "full": "full", "zoom": "zoom"},
     ),
     MagewellVideoConfigSelectDescription(
         key="safe_area",
         translation_key="safe_area",
-        api_key="safe-area-mode",
+        config_field="safe-area-mode",
         api_values={"none": "none", "4_3": "4:3", "80_percent": "80%", "square": "square"},
         entity_registry_enabled_default=False,
     ),
     MagewellVideoConfigSelectDescription(
         key="deinterlace_mode",
         translation_key="deinterlace_mode",
-        api_key="deinterlace-mode",
+        config_field="deinterlace-mode",
         api_values={"bob": "bob", "weave": "weave"},
         entity_registry_enabled_default=False,
     ),
@@ -314,18 +314,18 @@ class MagewellVideoConfigSelect(MagewellOutputSelect):
     @property
     def current_option(self) -> str | None:
         """Return the active setting, or None for a value this integration does not know."""
-        value = (self._data("video_config") or {}).get(self.entity_description.api_key)
+        value = (self._data("video_config") or {}).get(self.entity_description.config_field)
         return next((opt for opt, api in self.entity_description.api_values.items() if api == value), None)
 
     async def async_select_option(self, option: str) -> None:
         """Change the setting."""
-        api_key = self.entity_description.api_key
+        config_field = self.entity_description.config_field
         value = self.entity_description.api_values[option]
 
         def _update(data: dict) -> None:
-            data.setdefault("video_config", {})[api_key] = value
+            data.setdefault("video_config", {})[config_field] = value
 
-        await self._async_device_call(self._client.set_video_config(api_key, value), _update)
+        await self._async_device_call(self._client.set_video_config(config_field, value), _update)
 
 
 class MagewellNdiSourceSelect(MagewellEntity, SelectEntity):
