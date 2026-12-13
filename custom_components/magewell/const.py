@@ -9,4 +9,4 @@ MAX_SCAN_INTERVAL = 300
 
 CONF_SCAN_INTERVAL = "scan_interval"
 
-PLATFORMS = ["sensor", "binary_sensor", "select"]
+PLATFORMS = ["sensor", "binary_sensor", "select", "switch", "button"]

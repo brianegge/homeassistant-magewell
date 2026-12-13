@@ -13,7 +13,9 @@ custom_components/magewell/
 ├── const.py           # Constants (domain, defaults, platform list)
 ├── sensor.py          # 4 sensors + MagewellEntity base class
 ├── binary_sensor.py   # NDI Connected binary sensor
-├── select.py          # NDI Source Select entity
+├── select.py          # NDI source, output resolution, color format and video-config selects
+├── switch.py          # HDMI output and boolean video-config switches
+├── button.py          # Restart and Reset video settings buttons
 ├── manifest.json      # HA integration metadata
 └── strings.json       # Translatable UI strings
 ```
@@ -23,9 +25,9 @@ custom_components/magewell/
 ### Data flow
 
 1. `__init__.py` creates a `MagewellClient` and `MagewellCoordinator` per config entry
-2. The coordinator polls the device at the configured interval (default 30s) calling three API methods: `get-summary-info`, `get-channel`, `get-ndi-sources`
-3. All entity platforms (`sensor`, `binary_sensor`, `select`) read from `coordinator.data`
-4. The select entity writes back to the device via `client.set_channel()`
+2. The coordinator polls the device at the configured interval (default 30s) calling `get-summary-info`, `get-channel`, `get-ndi-sources` and, on models with an output, the output methods (see "Output settings" below)
+3. All entity platforms (`sensor`, `binary_sensor`, `select`, `switch`, `button`) read from `coordinator.data`
+4. Selects, switches and buttons write back to the device through `MagewellClient` (`set_channel()`, `set_video_mode()`, `set_video_config()`, ...)
 
 ### Key classes
 
@@ -45,6 +47,18 @@ The device exposes an HTTP API at `http://<host>/mwapi` using GET requests with 
 | `get-ndi-sources` | All discovered NDI sources on the network |
 | `set-channel` | Switch NDI input (params: `name=<source>`, `ndi-name=true` — the source goes in `name`, not `ndi-name`) |
 | `list-channels` | Saved preset channels |
+| `get-caps` | Model capabilities (`has-output`, `has-output-edid`, `has-output-state`, ...) |
+| `get-hdmi-output` / `set-hdmi-output` | HDMI output on/off (`enabled=true\|false`) |
+| `get-supported-video-modes` | Output modes: `width`, `height`, `interlaced`, `field-rate` (Hz x 100), `aspect-ratio`, `pref-mode`, `curr-mode` |
+| `get-video-mode` / `set-video-mode` | Active output mode; set takes `width`, `height`, `aspect-ratio`, `field-rate`, `interlaced` exactly as listed |
+| `get-video-format` / `set-video-format` | `color-format` (`rgb`, `yuv444`, `yuv422`) and `quant-range` (`full`, `limited`; YUV is limited only) |
+| `get-video-config` / `set-video-config` / `reset-video-config` | Overlays, flips, `switch-mode`, `ar-convert-mode`, `safe-area-mode`, `deinterlace-mode`, `follow-input-mode`, ... (set one `key=value` at a time) |
+| `get-output-edid` | Base64 EDID of the attached display (no `data` when there is none) |
+| `reboot` | Reboot the device |
+
+### Output settings
+
+The coordinator reads `get-caps` once, then on every poll fetches the output methods through `MagewellCoordinator._optional`, which turns `MagewellUnsupportedMethodError` into `None` and stops asking for that method. Platforms create output entities only for keys that came back non-`None` (and video-config entities only for keys present in `get-video-config`). Writes go through `MagewellEntity._async_device_call`, which maps `MagewellApiError` to `HomeAssistantError`, patches `coordinator.data` optimistically and requests a refresh; the device reflects a write on the very next read.
 
 Authentication uses cookie-based sessions. The client automatically re-logs in when a request returns a non-zero status.
 

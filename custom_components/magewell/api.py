@@ -173,6 +173,90 @@ class MagewellClient:
         data = await self._call("list-channels")
         return data.get("channels", [])
 
+    async def get_caps(self) -> dict:
+        """Get the model's capabilities (has-output, has-output-edid, ...)."""
+        return await self._call("get-caps")
+
+    async def get_hdmi_output(self) -> bool:
+        """Return whether the HDMI output is enabled."""
+        data = await self._call("get-hdmi-output")
+        return bool(data.get("enabled"))
+
+    async def set_hdmi_output(self, enabled: bool) -> dict:
+        """Enable or disable the HDMI output."""
+        return await self._call("set-hdmi-output", enabled=_api_bool(enabled))
+
+    async def get_supported_video_modes(self) -> list[dict]:
+        """List the output modes the device (and attached display) supports.
+
+        Each mode has width, height, interlaced, field-rate (Hz x 100, e.g.
+        5994), aspect-ratio (float), pref-mode and curr-mode.
+        """
+        data = await self._call("get-supported-video-modes")
+        return data.get("modes", [])
+
+    async def get_video_mode(self) -> dict:
+        """Get the current output mode (same fields as a supported mode)."""
+        data = await self._call("get-video-mode")
+        return {k: v for k, v in data.items() if k != "status"}
+
+    async def set_video_mode(
+        self,
+        width: int,
+        height: int,
+        field_rate: int,
+        interlaced: bool,
+        aspect_ratio: float,
+    ) -> dict:
+        """Set the output mode, sending the parameters the web UI sends."""
+        return await self._call(
+            "set-video-mode",
+            **{
+                "width": str(width),
+                "height": str(height),
+                "aspect-ratio": str(aspect_ratio),
+                "field-rate": str(field_rate),
+                "interlaced": _api_bool(interlaced),
+            },
+        )
+
+    async def get_video_format(self) -> dict:
+        """Get the output color format and quantization range."""
+        data = await self._call("get-video-format")
+        return {k: v for k, v in data.items() if k != "status"}
+
+    async def set_video_format(self, color_format: str | None = None, quant_range: str | None = None) -> dict:
+        """Set the output color format and/or quantization range."""
+        params: dict[str, str] = {}
+        if color_format is not None:
+            params["color-format"] = color_format
+        if quant_range is not None:
+            params["quant-range"] = quant_range
+        return await self._call("set-video-format", **params)
+
+    async def get_video_config(self) -> dict:
+        """Get the output video settings (overlays, flips, AR conversion, ...)."""
+        data = await self._call("get-video-config")
+        return {k: v for k, v in data.items() if k != "status"}
+
+    async def set_video_config(self, key: str, value: bool | str) -> dict:
+        """Set one output video setting, e.g. ``show-title`` to True."""
+        api_value = _api_bool(value) if isinstance(value, bool) else value
+        return await self._call("set-video-config", **{key: api_value})
+
+    async def reset_video_config(self) -> dict:
+        """Restore the output video settings to their defaults."""
+        return await self._call("reset-video-config")
+
+    async def get_output_edid(self) -> str | None:
+        """Return the attached display's EDID as base64, or None if there is none."""
+        data = await self._call("get-output-edid")
+        return data.get("data") or None
+
+    async def reboot(self) -> dict:
+        """Reboot the device."""
+        return await self._call("reboot")
+
     async def close(self) -> None:
         """Close the HTTP session and connector."""
         if self._session and not self._session.closed:
@@ -182,3 +266,8 @@ class MagewellClient:
         self._session = None
         self._connector = None
         self._logged_in = False
+
+
+def _api_bool(value: bool) -> str:
+    """Render a boolean the way the device API expects it."""
+    return "true" if value else "false"

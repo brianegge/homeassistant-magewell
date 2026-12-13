@@ -77,16 +77,99 @@
       },
       "core_temperature": {
         "name": "Core temperature"
+      },
+      "display_name": {
+        "name": "Display name"
       }
     },
     "binary_sensor": {
       "ndi_connected": {
         "name": "NDI connected"
+      },
+      "display_connected": {
+        "name": "Display connected"
       }
     },
     "select": {
       "ndi_source_select": {
         "name": "NDI source select"
+      },
+      "output_resolution": {
+        "name": "Output resolution"
+      },
+      "color_format": {
+        "name": "Color format",
+        "state": {
+          "rgb": "RGB",
+          "yuv444": "YUV 4:4:4",
+          "yuv422": "YUV 4:2:2"
+        }
+      },
+      "quant_range": {
+        "name": "Quantization range",
+        "state": {
+          "full": "Full",
+          "limited": "Limited"
+        }
+      },
+      "signal_loss_display": {
+        "name": "Display after source lost",
+        "state": {
+          "blank": "Black screen",
+          "keep_last": "Keep last picture"
+        }
+      },
+      "aspect_ratio_conversion": {
+        "name": "Aspect ratio conversion",
+        "state": {
+          "windowbox": "Letterbox/pillarbox",
+          "full": "Full screen",
+          "zoom": "Zoom/crop"
+        }
+      },
+      "safe_area": {
+        "name": "Safe area",
+        "state": {
+          "none": "None",
+          "4_3": "4:3",
+          "80_percent": "80% center area",
+          "square": "Square area"
+        }
+      },
+      "deinterlace_mode": {
+        "name": "Deinterlace mode",
+        "state": {
+          "bob": "Bob",
+          "weave": "Weave"
+        }
+      }
+    },
+    "switch": {
+      "hdmi_output": {
+        "name": "HDMI output"
+      },
+      "source_name_overlay": {
+        "name": "Source name overlay"
+      },
+      "tally_indicators": {
+        "name": "Tally indicators"
+      },
+      "center_cross": {
+        "name": "Center cross"
+      },
+      "follow_input_resolution": {
+        "name": "Follow input resolution"
+      },
+      "horizontal_flip": {
+        "name": "Horizontal flip"
+      },
+      "vertical_flip": {
+        "name": "Vertical flip"
+      }
+    },
+    "button": {
+      "reset_video_settings": {
+        "name": "Reset video settings"
       }
     }
   },
@@ -99,6 +182,15 @@
     },
     "unload_failed": {
       "message": "Failed to unload one or more Magewell platforms"
+    },
+    "device_call_failed": {
+      "message": "Failed to change {entity} on the Magewell device: {error}"
+    },
+    "unknown_video_mode": {
+      "message": "{mode} is not an output mode this device supports"
+    },
+    "quant_range_requires_rgb": {
+      "message": "The full quantization range needs the RGB color format; the output is set to {color_format}"
     }
   },
   "issues": {

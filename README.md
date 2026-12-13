@@ -2,7 +2,7 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 
-A Home Assistant custom integration for [Magewell Pro Convert](https://www.magewell.com/products/pro-convert) NDI decoders. Monitor device health, NDI connection state, and switch NDI inputs directly from the Home Assistant UI.
+A Home Assistant custom integration for [Magewell Pro Convert](https://www.magewell.com/products/pro-convert) NDI decoders. Monitor device health, NDI connection state, and switch NDI inputs directly from the Home Assistant UI, and change the video output settings that otherwise need the device's web UI.
 
 ## Features
 
@@ -11,8 +11,11 @@ A Home Assistant custom integration for [Magewell Pro Convert](https://www.magew
 - **NDI Connected binary sensor** -- on/off connectivity status
 - **Status sensor** -- device health (`ok`/`error`) with firmware and uptime attributes
 - **CPU Usage / Core Temperature** -- diagnostic sensors for device health monitoring
+- **Output controls** -- HDMI output on/off, output resolution, color format and quantization range, overlays (source name, tally, center cross), flips, follow-input, aspect-ratio conversion and what to show when the source is lost
+- **Display sensors** -- whether a display is attached to the output and its name (read from the display's EDID)
+- **Restart and Reset video settings buttons**
 
-All entities are grouped under a single HA device with model, firmware, serial number, and a link to the device's web UI.
+All entities are grouped under a single HA device with model, firmware, hardware revision, serial number, and a link to the device's web UI.
 
 ## Installation
 
@@ -59,10 +62,38 @@ To add a device by hand:
 | NDI Source Select | `select` | current source | options = discovered NDI sources |
 | CPU Usage | `sensor` | percentage | *(diagnostic)* |
 | Core Temperature | `sensor` | °C | *(diagnostic)* |
+| Display Connected | `binary_sensor` | on / off | *(diagnostic)* display attached to the output |
+| Display Name | `sensor` | monitor name from the EDID, e.g. `TOSHIBA-TV` | `manufacturer`, `product_code` *(diagnostic)* |
+| HDMI Output | `switch` | on / off | *(config)* |
+| Output Resolution | `select` | e.g. `1920x1080p60`, `1920x1080i59.94`, `720x480p59.94 (16:9)` | `preferred_mode`; options = modes the device and display support *(config)* |
+| Color Format | `select` | `rgb` / `yuv444` / `yuv422` | *(config)* |
+| Quantization Range | `select` | `full` / `limited` | *(config)* |
+| Source Name Overlay | `switch` | on / off | shows the NDI source name and resolution on the output *(config)* |
+| Tally Indicators | `switch` | on / off | *(config)* |
+| Center Cross | `switch` | on / off | *(config)* |
+| Follow Input Resolution | `switch` | on / off | *(config)* |
+| Horizontal Flip / Vertical Flip | `switch` | on / off | *(config, disabled by default)* |
+| Display After Source Lost | `select` | `blank` / `keep_last` | *(config)* |
+| Aspect Ratio Conversion | `select` | `windowbox` (letterbox/pillarbox) / `full` / `zoom` | *(config)* |
+| Safe Area | `select` | `none` / `4_3` / `80_percent` / `square` | *(config, disabled by default)* |
+| Deinterlace Mode | `select` | `bob` / `weave` | *(config, disabled by default)* |
+| Restart | `button` | -- | reboots the device *(config)* |
+| Reset Video Settings | `button` | -- | restores the overlay/flip/AR settings to defaults *(config, disabled by default)* |
+
+### Which models get the output entities
+
+The output entities are created from what the device reports at setup:
+
+- They need `has-output` in `get-caps` (firmware without `get-caps` is assumed to have an output).
+- Each entity also needs its API method: a firmware that answers "Unknown method" (for example `get-hdmi-output` and `get-video-format` on an NDI to AIO with firmware 1.1.634) simply does not get that entity.
+- Video-config switches and selects appear only for settings that `get-video-config` returns (firmware 1.1.x has no `follow-input-mode`).
+- Display Connected needs `has-output-state`; Display Name needs `has-output-edid`. It is unknown while no display is attached.
+
+Choosing a YUV color format also sets the quantization range to limited, as the device web UI does; full range is only accepted with RGB. Settings changed in Home Assistant show immediately and are confirmed with a poll right after the change.
 
 ## Data updates
 
-The integration polls the Magewell device over its local HTTP API (`http://<host>/mwapi`) at the configured scan interval (default: 30 seconds, range: 10--300 seconds). Each poll fetches three endpoints: device summary (status, CPU, temperature, NDI state), current channel, and discovered NDI sources. Authentication uses MD5-hashed credentials over a persistent TCP connection. All communication is local; no cloud services or external dependencies are required.
+The integration polls the Magewell device over its local HTTP API (`http://<host>/mwapi`) at the configured scan interval (default: 30 seconds, range: 10--300 seconds). Each poll fetches the device summary (status, CPU, temperature, NDI and output state), current channel and discovered NDI sources, and, on models with an output, the output mode and supported modes, HDMI output state, color format, video settings and the attached display's EDID. Capabilities (`get-caps`) are read once at setup. Authentication uses MD5-hashed credentials over a persistent TCP connection. All communication is local; no cloud services or external dependencies are required.
 
 ## Supported devices
 
